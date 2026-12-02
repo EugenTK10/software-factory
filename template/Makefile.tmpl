@@ -1,0 +1,19 @@
+# The factory's deterministic gate. `make check` must pass before Claude may stop
+# (Stop hook), before a PR is reported READY (tools/report.sh), and before deploy (CI).
+# Python defaults; replace the commands for another stack but keep the target names.
+.PHONY: install lint types test check
+
+install:
+	pip install -r requirements-dev.txt
+
+lint:
+	ruff check .
+
+types:
+	@echo "no type checker configured"  # e.g. mypy src/
+
+# pytest exits 5 when no tests exist yet; that only holds until the first feature adds code.
+test:
+	pytest -q || [ $$? -eq 5 ]
+
+check: lint types test

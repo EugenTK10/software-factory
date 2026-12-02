@@ -1,0 +1,39 @@
+# Runs the gate on every PR and posts the deterministic report as a PR comment,
+# so the agent-written PR body can be checked against facts it did not produce.
+name: ci
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make install
+      - name: Gate report
+        id: report
+        run: |
+          set +e
+          bash tools/report.sh origin/${{ github.base_ref }} > report.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo "<!-- factory-ci-report -->"; echo "### CI gate report (authoritative)"; cat report.md; } > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md --edit-last \
+            || gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
+      - name: Fail on gate failure
+        if: steps.report.outputs.status != '0'
+        run: exit 1

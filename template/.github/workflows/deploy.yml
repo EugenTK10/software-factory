@@ -1,0 +1,54 @@
+# Merge to main = the owner accepted the release report = deploy to prod.
+# Default target: Azure Developer CLI (azd). Replace the deploy step for another platform.
+# Setup (once): GitHub environment "production"; repo variables AZURE_CLIENT_ID,
+# AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_ENV_NAME, AZURE_LOCATION; a federated
+# credential on the Azure app registration for this repo's "production" environment.
+name: deploy
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  detect:  # repos without an azd project yet (no azure.yaml) skip deploy instead of failing
+    runs-on: ubuntu-latest
+    outputs:
+      azd: ${{ steps.d.outputs.azd }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: echo "azd=$([ -f azure.yaml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: detect
+    if: needs.detect.outputs.azd == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make install
+      - run: make check
+      - uses: Azure/setup-azd@v2
+      - name: Log in (OIDC)
+        run: >
+          azd auth login
+          --client-id "${{ vars.AZURE_CLIENT_ID }}"
+          --tenant-id "${{ vars.AZURE_TENANT_ID }}"
+          --federated-credential-provider github
+      # `up` = provision (Bicep, idempotent) + deploy, so infra/ changes reach prod too.
+      # Image builds run on this runner's Docker (set remoteBuild: false in azure.yaml).
+      - run: azd up --no-prompt

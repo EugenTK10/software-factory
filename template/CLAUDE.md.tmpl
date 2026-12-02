@@ -1,0 +1,29 @@
+# <Project name>
+
+<One paragraph: what this is and who uses it.>
+
+## Stack & commands
+- Install: `make install`
+- Gate: `make check` (lint + types + test). Must pass before you finish.
+- Run locally: `<command>`
+- Deploy: only CI, on merge to `main`. Never deploy yourself.
+
+## Architecture
+- <module>: <role>
+- Decisions: `docs/adr/` (if any)
+
+## Factory workflow
+- New work goes through `/feature <ticket-id> <description> [small]`.
+- Specs and plans live in `specs/<ticket-id>/`. Implement only the approved plan.
+- One branch per ticket: `factory/<ticket-id>`. Never push to `main`, never merge.
+- The release report (`tools/report.sh` + your sections) is what the owner decides on:
+  keep it factual and include every risk.
+
+## Rules
+- Smallest correct change; reuse existing helpers; match surrounding style.
+- Every acceptance criterion gets a test that fails without the change.
+- Never weaken, skip or delete a test to get green; report it instead.
+- No secrets in code or logs.
+
+## Don't
+- <project-specific don'ts>
