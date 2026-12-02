@@ -38,7 +38,7 @@ def ask(reason: str) -> None:
 def current_branch() -> str:
     root = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
     out = subprocess.run(["git", "-C", root, "branch", "--show-current"],
-                         capture_output=True, text=True)
+                         check=False, capture_output=True, text=True)
     return out.stdout.strip()
 
 

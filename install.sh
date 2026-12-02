@@ -3,7 +3,7 @@
 # Usage: bash install.sh <target-repo>
 set -euo pipefail
 src="$(cd "$(dirname "$0")/template" && pwd)"
-dst="${1:?usage: install.sh <target-repo>}"
+dst="$(cd "${1:?usage: install.sh <target-repo>}" && pwd)"   # absolute: the loop below runs inside template/
 [ -d "$dst/.git" ] || { echo "error: $dst is not a git repo (run git init first)" >&2; exit 1; }
 
 cd "$src"
