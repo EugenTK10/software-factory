@@ -16,9 +16,19 @@ ASK_PATHS = [r"^\.github/workflows/", r"^infra/", r"^\.claude/"]
 BASH_BLOCK = [
     (r"\bgit\s+push\b.*(\s--force\b|\s-f\b|--force-with-lease)", "force-push is not allowed"),
     (r"\bgit\s+push\b.*\s(\S+:)?(main|master)\b", "pushing to main is not allowed; open a PR"),
-    (r"\bazd\s+(deploy|provision|up|down)\b", "deploys run only from CI after a human merge"),
+    (r"(^|[;&|(\s])azd?\s", "Azure CLI/azd are off limits: infra changes go through Bicep + CI"),
+    (r"(^|[;&|(\s])gh\s+(?!pr\s+(create|edit|view|ready|comment|checks|list)\b|run\s+(view|list)\b)",
+     "only gh pr create/edit/view/ready/comment/checks/list and gh run view/list are allowed"),
+    (r"\bgh\s+pr\s+merge\b", "merging is the owner's decision"),
+    (r"(^|[;&|(\s])sudo\s", "no sudo"),
+    (r"\|\s*(ba|z)?sh\b", "no piping into a shell"),
+    (r"~/\.(ssh|azure|config/gh|aws|kube)|/home/[^/\s]+/\.(ssh|azure|config/gh|aws|kube)",
+     "credential folders are off limits"),
     (r"\bgit\s+(commit|add)\b.*\s(-a\b|-A\b|--all\b)", "stage specific paths only"),
 ]
+# Headless runs (tools/run.sh sets FACTORY_HEADLESS=1) have nobody to ask: sensitive-but-legit
+# paths are allowed and surface as risk flags in the release report instead.
+HEADLESS = os.environ.get("FACTORY_HEADLESS") == "1"
 
 
 def block(reason: str) -> None:
@@ -51,7 +61,9 @@ def check_path(raw: str) -> None:
         block(f"{raw} is outside the project")
     if any(re.search(p, rel) for p in SECRET_PATTERNS):
         block(f"{rel} looks like a secret file")
-    if any(re.search(p, rel) for p in ASK_PATHS):
+    if HEADLESS and rel.startswith(".claude/"):
+        block("a headless run may not change its own guardrails (.claude/)")
+    if any(re.search(p, rel) for p in ASK_PATHS) and not HEADLESS:
         ask(f"{rel} is infra/CI/factory config; confirm this change")
 
 

@@ -13,7 +13,8 @@
 - Decisions: `docs/adr/` (if any)
 
 ## Factory workflow
-- New work goes through `/feature <ticket-id> <description> [small]`.
+- New work starts with `/intake <ticket-id> <description>` (interactive); after the owner's OK
+  it launches the headless build (`tools/run.sh` → `/build`) in `.worktrees/<ticket-id>`.
 - Specs and plans live in `specs/<ticket-id>/`. Implement only the approved plan.
 - One branch per ticket: `factory/<ticket-id>`. Never push to `main`, never merge.
 - The release report (`tools/report.sh` + your sections) is what the owner decides on:

@@ -14,6 +14,6 @@ types:
 
 # pytest exits 5 when no tests exist yet; that only holds until the first feature adds code.
 test:
-	pytest -q || [ $$? -eq 5 ]
+	pytest -q --ignore=.worktrees || [ $$? -eq 5 ]
 
 check: lint types test

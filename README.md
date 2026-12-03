@@ -23,13 +23,19 @@ Copies `template/` without overwriting anything. Then:
 
 ## Use
 ```
-/feature T12 add rate limiting to /api/score
-/feature T13 fix crash on empty input small     # "small" skips the spec step
-/report                                          # refresh report after changes
+/intake T12 add rate limiting to /api/score    # interactive: interview, spec + plan, your OK
+bash tools/status.sh                           # all runs: running/finished, PR link, last step
+/report                                        # refresh a report after changes
 ```
-Flow: researcher → intake interview → spec + plan (your one OK) → build on `factory/<id>` →
-`make check` → reviewer (≤2 fix loops, else BLOCKED) → PR with report → CI brings up an
-ephemeral staging env, smoke-tests it, posts the result, tears it down → you merge (= prod) or not.
+Flow: **interactive** researcher → interview → spec + plan → your one OK → `/intake` starts
+`tools/run.sh`. **Headless from there**, in the background, in its own worktree `.worktrees/<id>`:
+draft PR with a live checklist → build → `make check` → reviewer (≤2 fix loops, else BLOCKED) →
+report → PR marked ready (GitHub notifies you) → CI brings up an ephemeral staging env,
+smoke-tests it, posts the result, tears it down → you merge (= prod) or not.
+
+Headless runs on your laptop as you, with no permission prompts. While a run is going the
+laptop must stay awake. The guard is stricter there: no `az`/`azd`, only `gh pr …` commands,
+no sudo, no credential folders, and no edits to `.claude/`.
 
 ## What enforces what
 | rule | enforced by |
@@ -53,6 +59,8 @@ ephemeral staging env, smoke-tests it, posts the result, tears it down → you m
 - The Stop hook runs the full `make check`. That's fine for small repos; switch to changed-file
   tests when it gets slow.
 - Regex guards catch common mistakes, not a determined bypass (e.g. a script that
-  pushes). Branch protection is the real backstop.
+  pushes, or Python that reads `~/.azure`). Branch protection and CI-only deploys are the
+  real backstop. A headless run still has your user's file access; GitHub Actions would
+  sandbox it, at the cost of a token setup.
 - Deliberately missing: unattended triggers, parallel worktrees, more agents. Add them
   only when you find yourself waiting on the factory rather than the other way round.
