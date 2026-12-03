@@ -6,19 +6,24 @@ set -uo pipefail
 base=${1:-$(git rev-parse --verify -q origin/main >/dev/null && echo origin/main || echo main)}
 mb=$(git merge-base HEAD "$base")
 failed=0
+failures=""
 
 echo "## Gate results (tools/report.sh)"
 echo
 echo "| check | result |"
 echo "|-------|--------|"
 for target in lint types test; do
-  if out=$(make "$target" 2>&1); then res="✅ pass"; else res="❌ FAIL"; failed=1; fi
+  if out=$(make "$target" 2>&1); then res="✅ pass"; else
+    res="❌ FAIL"; failed=1
+    failures+=$'\n'"<details><summary>$target output</summary>"$'\n\n```\n'"$(echo "$out" | tail -n 40)"$'\n```\n</details>\n'
+  fi
   if [ "$target" = test ]; then
     summary=$(echo "$out" | grep -E '[0-9]+ (passed|failed|error)' | tail -n 1 | tr -d '=' | xargs)
     [ -n "$summary" ] && res="$res ($summary)"
   fi
   echo "| $target | $res |"
 done
+[ -n "$failures" ] && echo "$failures"
 
 echo
 echo "## Diff vs \`$base\`"
